@@ -1,3 +1,4 @@
 savefile*.spec
 build
 dist
+__pycache__
