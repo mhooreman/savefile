@@ -5,10 +5,10 @@ import typing
 
 import click
 
-from .core import save_file
+from .core import SaveFile
 
-EXIT_SUCCESS: typing.Final[int] = 0
-EXIT_FILE_FAILURE: typing.Final[int] = 10
+_EXIT_SUCCESS: typing.Final[int] = 0
+_EXIT_PROCESSING_FAILURE: typing.Final[int] = 10
 
 
 @click.command(name="savefile")
@@ -16,12 +16,12 @@ EXIT_FILE_FAILURE: typing.Final[int] = 10
 @click.argument(
     "paths", nargs=-1,
     type=click.Path(  # type: ignore[type-var]
-        # limitation of click with -1 args and path_type
+        # We don't resolve paths as we don't want to follow symlinks
         exists=True, file_okay=True, dir_okay=True, readable=True,
-        resolve_path=True, allow_dash=False, path_type=pathlib.Path
+        resolve_path=False, allow_dash=False, path_type=pathlib.Path
     )
 )
-def main(paths: tuple[pathlib.Path, ...]) -> None:
+def main(paths: tuple[pathlib.Path, ...]) -> typing.Never:
     """Make a backup copy of the path(s) provided as argument.
 
     Every path is copied on the same directory, with the user name and
@@ -32,5 +32,8 @@ def main(paths: tuple[pathlib.Path, ...]) -> None:
     if not paths:
         msg = "At least one path must be provided"
         raise click.BadParameter(msg, param_hint="paths")
-    success = save_file(tuple(sorted(set(paths))))
-    raise SystemExit(EXIT_SUCCESS if success else EXIT_FILE_FAILURE)
+    sf = SaveFile(tuple(sorted(set(paths))))
+    click.secho(sf.report, fg="blue")
+    raise SystemExit(
+        _EXIT_SUCCESS if sf.all_successful else _EXIT_PROCESSING_FAILURE
+    )
