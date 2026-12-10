@@ -1,10 +1,11 @@
 """Provide the core features."""
 
-import abc
 import dataclasses
-import datetime
+import datetime as dt
+import enum
 import functools
 import getpass
+import io
 import typing
 
 from . import logger
@@ -12,136 +13,135 @@ from . import logger
 if typing.TYPE_CHECKING:
     import pathlib
 
+_ME: typing.Final[str] = getpass.getuser()
 
-_BACKUP_SUFFIX: typing.Final[str] = "_".join([
-    "bak",
-    getpass.getuser(),
-    datetime.datetime.now().strftime("%Y-%m-%d-%H-%M-%S")
-])
+
+@enum.unique
+class _PathProcessorStatus(enum.IntEnum):
+    OK = enum.auto()
+    FAILED = enum.auto()
+
+
+class _PathProcessorResponse(typing.NamedTuple):
+    source: pathlib.Path
+    target: pathlib.Path
+    status: _PathProcessorStatus
+    error: Exception | None = None
+
+
+class TargetAlreadyExistsError(FileExistsError):
+    """The target path already exists."""
 
 
 @dataclasses.dataclass(frozen=True)
-class _ABCProcessor(abc.ABC):
-    path_from: pathlib.Path
+class _PathProcessor:
+    """Processor for one single path.
 
-    @abc.abstractmethod
-    def __call__(self) -> None:
-        ...
+    It provides callable instances; calling it starts the processing.
+    """
 
-    @classmethod
-    def copy_file(
-        cls, src: pathlib.Path, dst: pathlib.Path
-    ) -> None:
-        logger.debug(f"Copying {src} to {dst}")
-        for p in src, dst:
-            if p.is_dir():
-                msg = f"{p} is a directory, not a regular file"
-                raise TypeError(msg)
+    source: pathlib.Path
+    now: dt.datetime = dataclasses.field(
+        default_factory=dt.datetime.now
+    )
 
-        if not dst.parent.exists():
-            dst.parent.mkdir(parents=True)
-
+    def __call__(self) -> _PathProcessorResponse:
+        """Execute the instance: proceed to the copy."""
+        logger.info("Copying {} to {}", self.source, self.target)
         try:
-            src.copy(dst)
-        except OSError as e:
-            raise CannotCopyFileError(src, dst, e) from e
+            self._copy()
+            status = _PathProcessorStatus.OK
+            error = None
+        except (OSError, RecursionError) as e:
+            # TargetAlreadyExistsError inherits of FileExistsError, which
+            # inherits of OSError, so not needed here. Anyway, that specific
+            # kind of error makes the logging and reporting more understandable
+            status = _PathProcessorStatus.FAILED
+            error = e
+            logger.error("Cannot copy {}: {!r}", self.source, error)
+        return _PathProcessorResponse(
+            source=self.source, target=self.target, status=status, error=error
+        )
+
+    @property
+    def _backup_label(self) -> str:
+        tstmp = self.now.strftime("%Y-%m-%d-%H-%M-%S")
+        return f"bak_{_ME}_{tstmp}"
+
+    @property
+    def _target_name(self) -> str:
+        return f"{self.source.stem}-{self._backup_label}{self.source.suffix}"
+
+    @property
+    def target(self) -> pathlib.Path:
+        """The target path (path to copy to)."""
+        return self.source.parent / self._target_name
+
+    def _copy(self) -> None:
+        try:
+            # path.exists() returns False also in case of system error
+            self.target.lstat()
+            raise TargetAlreadyExistsError(self.target)
+        except FileNotFoundError:
+            pass
+
+        self.source.copy(
+            self.target,
+            follow_symlinks=False, preserve_metadata=True
+        )
+
+
+@dataclasses.dataclass(frozen=True)
+class SaveFile:
+    """The application core."""
+
+    paths: tuple[pathlib.Path, ...]
 
     @functools.cached_property
-    def path_to(self) -> pathlib.Path:
-        s = self.path_from.suffix
+    def _responses(self) -> tuple[_PathProcessorResponse, ...]:
+        return tuple(_PathProcessor(p)() for p in self.paths)
 
-        # supporting "a", ".a", and "a.a"
-        if s:
-            s = s.removeprefix(".")
-            s = "." + s
+    @property
+    def _has_errors(self) -> bool:
+        return any(
+            r.status != _PathProcessorStatus.OK for r in self._responses
+        )
 
-        n = f"{self.path_from.stem}-{_BACKUP_SUFFIX}{s}"
-        return self.path_from.parent / n
+    @property
+    def report(self) -> str:
+        """Provide a text report.
 
-
-@dataclasses.dataclass(frozen=True)
-class NeitherFileNorDirectoryError(OSError):
-    """The provided path is neither a file nor a directory."""
-
-    path: pathlib.Path
-
-    def __post_init__(self) -> None:
-        """Initialize the parent exception."""
-        msg = f"{self.path} is neither a file nor a directory"
-        super().__init__(msg)
-
-
-@dataclasses.dataclass(frozen=True)
-class CannotCopyFileError(OSError):
-    """There was an error while copying a file."""
-
-    src: pathlib.Path
-    dst: pathlib.Path
-    parent_error: OSError
-
-    def __post_init__(self) -> None:
-        """Initialize the inherited class."""
-        msg = f"Cannot copy {self.src} to {self.dst}: {self.parent_error}"
-        super().__init__(msg)
-
-
-class _FlexiblePathProcessor(_ABCProcessor):
-    def __call__(self) -> None:
-        if self.path_from.is_dir():
-            _DirectoryProcessor(self.path_from)()
-        elif self.path_from.is_file():
-            _FileProcessor(self.path_from)()
-        else:
-            raise NeitherFileNorDirectoryError(self.path_from)
-
-
-class _FileProcessor(_ABCProcessor):
-    def __call__(self) -> None:
-        logger.info(f"Copying file {self.path_from} to {self.path_to}")
-        self.copy_file(self.path_from, self.path_to)
-
-
-class _DirectoryProcessor(_ABCProcessor):
-    def __call__(self) -> None:
-        logger.info(f"Copying directory {self.path_from} to {self.path_to}")
-        self._copy_directory()
-
-    def _copy_directory(
-        self,
-        path_from: pathlib.Path | None = None,
-        path_to: pathlib.Path | None = None
-    ) -> None:
-        # Without argument, run with self.path_from and self.path_to
-        if (path_from is None) != (path_to is None):
-            msg = (
-                "Both path_from and path_to must be provided or None; "
-                f"got {path_from} and {path_to} respectively."
-            )
-            raise ValueError(msg)
-        if path_from is None:
-            path_from = self.path_from
-        if path_to is None:
-            path_to = self.path_to
-        for src in path_from.iterdir():
-            dst = path_to.joinpath(src.relative_to(path_from))
-            if src.is_file():
-                self.copy_file(src, dst)
+        Side effect: performs the copies if not yet done.
+        """
+        sio = io.StringIO()
+        print("Copy report", file=sio)
+        print("-----------", file=sio)
+        print(file=sio)
+        n_ok = 0
+        n_ko = 0
+        for response in self._responses:
+            if response.status == _PathProcessorStatus.OK:
+                ccl = "OK"
+                n_ok += 1
             else:
-                self._copy_directory(src, dst)
+                ccl = f"Error: {response.error!r}"
+                n_ko += 1
+            print(
+                f"- {response.source} -> {response.target}: {ccl}",
+                file=sio
+            )
+        n_total = n_ok + n_ko
+        print(file=sio)
+        print(
+            f"{n_total} paths processed: {n_ok} successful, {n_ko} failed",
+            file=sio
+        )
+        return sio.getvalue().strip()
 
+    @property
+    def all_successful(self) -> bool:
+        """True if all the copies are successful.
 
-def save_file(paths: tuple[pathlib.Path, ...]) -> bool:
-    """Take backup copies of the provided files.
-
-    See cli.main's documentation for more information.
-
-    :return: True if no issue, False otherwise
-    """
-    has_error = False
-    for p in paths:
-        try:
-            _FlexiblePathProcessor(p)()
-        except (NeitherFileNorDirectoryError, CannotCopyFileError) as e:
-            logger.error(f"{e} - Skipping")
-            has_error = True
-    return not has_error
+        Side effect: performs the copies if not yet done.
+        """
+        return not self._has_errors
