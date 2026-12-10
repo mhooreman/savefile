@@ -1,6 +1,6 @@
 [project]
 name = "savefile"
-version = "0.2.0"
+version = "1.0.0"
 description = "Take backup copies of files/directories with timestamp and username as suffix"
 readme = "README.md"
 authors = [
@@ -16,7 +16,7 @@ dependencies = [
 savefile = "savefile.cli:main"
 
 [build-system]
-requires = ["uv_build>=0.11.24,<0.12.0"]
+requires = ["uv_build>=0.13.13,<0.14.0"]
 build-backend = "uv_build"
 
 [tool.ruff]

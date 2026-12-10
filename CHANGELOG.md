@@ -1,6 +1,10 @@
 Change log
 ==========
 
+1.0.0
+-----
+- Upgraded UV version
+
 0.2.0
 -----
 - Issue 1: Fix of a recursion error in directories copy
