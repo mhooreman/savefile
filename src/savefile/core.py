@@ -70,7 +70,7 @@ class _PathProcessor:
 
     @property
     def _target_name(self) -> str:
-        return f"{self.source.stem}-{self._backup_label}-{self.source.suffix}"
+        return f"{self.source.stem}-{self._backup_label}{self.source.suffix}"
 
     @property
     def target(self) -> pathlib.Path:
