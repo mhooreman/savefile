@@ -32,7 +32,9 @@ def main(paths: tuple[pathlib.Path, ...]) -> typing.Never:
     if not paths:
         msg = "At least one path must be provided"
         raise click.BadParameter(msg, param_hint="paths")
-    sf = SaveFile(tuple(sorted(set(paths))))
+    # deduplicating, but set breaks the order... so dict.fromkeys
+    pruned_paths = tuple(dict.fromkeys(paths))
+    sf = SaveFile(pruned_paths)
     click.secho(sf.report, fg="blue")
     raise SystemExit(
         _EXIT_SUCCESS if sf.all_successful else _EXIT_PROCESSING_FAILURE
