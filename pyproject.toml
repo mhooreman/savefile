@@ -12,6 +12,17 @@ dependencies = [
     "loguru>=0.7.3",
 ]
 
+[dependency-groups]
+binbuild = [
+    "pyinstaller>=6.22.3",
+]
+dev = [
+    "loguru-mypy>=0.0.4",
+    "mypy>=2.3.1",
+    "ruff>=0.16.5",
+    "types-click>=7.1.8",
+]
+
 [project.scripts]
 savefile = "savefile.cli:main"
 
@@ -22,7 +33,7 @@ build-backend = "uv_build"
 [tool.ruff]
 line-length = 79  # pep8
 preview = true  # Needed if you want to evable CPY DOC and/or FAST
-include = ["pyproject.toml", "src/**/*.py", ]
+include = ["pyproject.toml", "src/**/*.py", "build_bin.py"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = [
@@ -110,19 +121,19 @@ ignore = [
 
     # Bad detection using numpy docstring
     "docstring-missing-yields",
-    
+
     # False positive because of standard library replacement
     "suspicious-pycrypto-import",    # replaced pycrpyto by pycryptodome
-    
+
     # Those ones makes conflict
     "incorrect-blank-line-before-class",    # We prefer D211
     "multi-line-summary-second-line",    # We prefer D212
     "missing-trailing-comma",  #
     "single-line-implicit-string-concatenation",  #
-    
+
     # Disabled as it doesn't agree with mypy
     "non-pep695-type-alias",   # `TypeAlias` annotation not yet supported by mypy
-    
+
     # We don't agree
     "missing-section-name-colon",    # Since we use underlining for sections, we don't want column
     "pandas-use-of-dot-pivot-or-unstack",   # Replace unstack by pivot_table
@@ -131,7 +142,7 @@ ignore = [
     "call-date-today",  # datetime.date.today() used
     "pandas-use-of-inplace-argument",   # Pandas inplace should be avoided. I don't agree.
     "meta-class-abc-meta", # Accept metaclass=abc.ABCMeta, we consider it as good idea.
-    
+
     # No issue tracking system, so no refernce in the TODO marks
     "missing-todo-author",
     "missing-todo-link",
@@ -150,10 +161,3 @@ pretty = true
 mypy_path = "$MYPY_CONFIG_FILE_DIR/src"
 packages = ["savefile", ]
 
-[dependency-groups]
-dev = [
-    "loguru-mypy>=0.0.4",
-    "mypy>=2.3.1",
-    "ruff>=0.16.5",
-    "types-click>=7.1.8",
-]
