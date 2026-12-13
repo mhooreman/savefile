@@ -37,6 +37,15 @@ Python compatibility
 It is developed to be supported by python 3.14, while newer python version
 shall be compatible.
 
+Risks
+-----
+
+The following risks have been identified and are considered to be acceptable.
+Hence, they won't be mitigated:
+
+- Concurence when tool is invoked multiple times within the same second on the
+  same file.
+
 License
 -------
 
