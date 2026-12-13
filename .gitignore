@@ -2,3 +2,4 @@ savefile*.spec
 build
 dist
 __pycache__
+.DS_Store
