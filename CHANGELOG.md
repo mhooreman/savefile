@@ -4,6 +4,8 @@ Change log
 1.3.0
 -----
 
+- Existing files checks now raises consistent exception, and are not diving
+  into symlinks (marked as "code review" in commit messages).
 - **#6**: Improved unit tests coverage.
 - **#27**: Accepted risks now documented in the `README.md`.
 - **#28**: If a copy fails and the target has been created by the copy, it is
