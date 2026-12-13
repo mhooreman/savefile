@@ -3,3 +3,8 @@ build
 dist
 __pycache__
 .DS_Store
+htmlcov
+.*.swp
+.swp
+.coverage
+

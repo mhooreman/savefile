@@ -1,6 +1,6 @@
 [project]
 name = "savefile"
-version = "1.1.0"
+version = "1.2.0"
 description = "Take backup copies of files/directories with timestamp and username as suffix"
 readme = "README.md"
 authors = [
@@ -19,6 +19,8 @@ binbuild = [
 dev = [
     "loguru-mypy>=0.0.4",
     "mypy>=2.3.1",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
     "ruff>=0.16.5",
     "types-click>=7.1.8",
 ]
@@ -33,16 +35,21 @@ build-backend = "uv_build"
 [tool.ruff]
 line-length = 79  # pep8
 preview = true  # Needed if you want to evable CPY DOC and/or FAST
-include = ["pyproject.toml", "src/**/*.py", "build_bin.py"]
+include = ["pyproject.toml", "src/**/*.py", "build_bin.py", "tests/**/*.py"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = [
     "assert",  # Pytest uses assert
-    "ANN",  # Not needed to annotate
-    "redefined-while-unused",  # Fixtures not compatible with that
-    "unused-import",  # Fixtures not compatible with that
-    "D",   # No need to document test api
+    "D",       # No need to document test api
+    "private-member-access",  # Access to private members out of self
 ]
+
+[tool.ruff.lint.flake8-pytest-style]
+fixture-parentheses = false
+mark-parentheses = false
+parametrize-names-type = "tuple"
+parametrize-values-type = "list"
+parametrize-values-row-type = "tuple"
 
 [tool.ruff.lint]
 dummy-variable-rgx = "^_$"  #  Only ignore variables named "_"
@@ -150,7 +157,6 @@ ignore = [
     "missing-todo-description",
 ]
 
-
 [tool.mypy]
 strict = true
 show_error_context = true
@@ -159,5 +165,24 @@ show_error_end = true
 show_error_code_links = true
 pretty = true
 mypy_path = "$MYPY_CONFIG_FILE_DIR/src"
-packages = ["savefile", ]
+packages = ["savefile", "tests"]
+
+[tool.coverage.run]
+source = ["savefile"]
+branch = true
+
+[tool.pytest]
+testpaths = ["tests"]
+addopts = [
+    "-ra",
+    "--strict-markers",
+    "--strict-config",
+    "--import-mode=importlib",
+    "--cov",
+    "--cov-report=term",
+    "--cov-report=html",
+]
+
+[tool.coverage.report]
+show_missing = true
 
