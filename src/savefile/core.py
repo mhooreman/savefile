@@ -54,7 +54,11 @@ class _PathProcessor:
         )
 
         def _drop_target_if_existing() -> None:
-            if self.target.exists() and (not target_already_exists_before):
+            if self.target.exists(
+                follow_symlinks=False
+            ) and (
+                not target_already_exists_before
+            ):
                 msg = f"Incomplete copy {self.target} exists; dropping."
                 logger.warning(msg)
                 if self.target.is_dir(follow_symlinks=False):
@@ -68,7 +72,7 @@ class _PathProcessor:
             if target_already_exists_before:
                 msg = f"{self.target} already exists"
                 # FileExistsError is a OSError, hence won't be raised
-                raise FileExistsError(msg)
+                raise TargetAlreadyExistsError(msg)
             self._copy()
             status = _PathProcessorStatus.OK
         except (OSError, RecursionError) as e:
