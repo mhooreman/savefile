@@ -6,6 +6,7 @@ import enum
 import functools
 import getpass
 import io
+import shutil
 import typing
 
 from . import logger
@@ -46,19 +47,38 @@ class _PathProcessor:
     )
 
     def __call__(self) -> _PathProcessorResponse:
-        """Execute the instance: proceed to the copy."""
+        """Execute the instance: proceed to the copy."""  # ruff: ignore[docstring-missing-exception]
         logger.info("Copying {} to {}", self.source, self.target)
+        target_already_exists_before = self.target.exists(
+            follow_symlinks=False
+        )
+
+        def _drop_target_if_existing() -> None:
+            if self.target.exists() and (not target_already_exists_before):
+                msg = f"Incomplete copy {self.target} exists; dropping."
+                logger.warning(msg)
+                if self.target.is_dir(follow_symlinks=False):
+                    shutil.rmtree(self.target)
+                else:
+                    self.target.unlink()
+
+        error: Exception | None = None
+
         try:
+            if target_already_exists_before:
+                msg = f"{self.target} already exists"
+                # FileExistsError is a OSError, hence won't be raised
+                raise FileExistsError(msg)
             self._copy()
             status = _PathProcessorStatus.OK
-            error = None
         except (OSError, RecursionError) as e:
             # TargetAlreadyExistsError inherits of FileExistsError, which
             # inherits of OSError, so not needed here. Anyway, that specific
             # kind of error makes the logging and reporting more understandable
             status = _PathProcessorStatus.FAILED
             error = e
-            logger.error("Cannot copy {}: {!r}", self.source, error)
+            logger.error("Cannot copy {}: {!r}", self.source, e)
+            _drop_target_if_existing()
         return _PathProcessorResponse(
             source=self.source, target=self.target, status=status, error=error
         )
