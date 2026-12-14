@@ -181,6 +181,7 @@ addopts = [
     "--cov",
     "--cov-report=term",
     "--cov-report=html",
+    "--verbose"
 ]
 
 [tool.coverage.report]
