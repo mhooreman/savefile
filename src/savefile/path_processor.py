@@ -16,10 +16,6 @@ if typing.TYPE_CHECKING:
 _ME: typing.Final[str] = getpass.getuser()
 
 
-class _ProgrammingLogicError(RuntimeError):
-    pass
-
-
 @enum.unique
 class PathProcessorStatus(enum.IntEnum):
     """Execution status for a path processor."""
@@ -38,6 +34,7 @@ class PathProcessorResponse(typing.NamedTuple):
     target: pathlib.Path
     status: PathProcessorStatus
     error: Exception | None = None
+    rollback_error: Exception | None = None
 
 
 class TargetAlreadyExistsError(FileExistsError):
@@ -77,6 +74,7 @@ class PathProcessor:
                     self.target.unlink()
 
         error: Exception | None = None
+        rollback_error: Exception | None = None
 
         try:
             self._copy()
@@ -88,9 +86,18 @@ class PathProcessor:
             status = PathProcessorStatus.FAILED
             error = e
             logger.error("Cannot copy {}: {!r}", self.source, e)
-            _drop_target_if_existing()
+            try:
+                _drop_target_if_existing()
+            except (OSError, RecursionError) as e2:
+                logger.error(
+                    "Dropping of incomplete copy of {} failed: {!r}",
+                    self.source, e2
+                )
+                rollback_error = e2
+
         return PathProcessorResponse(
-            source=self.source, target=self.target, status=status, error=error
+            source=self.source, target=self.target, status=status, error=error,
+            rollback_error=rollback_error
         )
 
     @property
@@ -104,16 +111,11 @@ class PathProcessor:
 
     @functools.cached_property
     def target(self) -> pathlib.Path:
-        """The target path (path to copy to)."""  # ruff: ignore[docstring-missing-exception]
-        ret = self.source.parent / self._target_name
-        if ret.exists():  # pragma: no cover
-            # There's an assumption in the unit test that computation of
-            # the target cannot create it: we use it to create artificially
-            # the target before the backup is done to test the backup
-            # behavior when the target already exists
-            msg = f"Target {ret} already exists when computed."
-            raise _ProgrammingLogicError(msg)
-        return ret
+        """The target path (path to copy to)."""
+        # Attention: it cannot be created while computing because this value
+        # is used by the unit tests while testing the behavior when the
+        # target already exists...
+        return self.source.parent / self._target_name
 
     def _copy(self) -> None:
         try:
