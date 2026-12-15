@@ -18,8 +18,8 @@ class ExitCode(enum.IntEnum):
 
 
 def _ensure_path_not_ending_with_dot(
-    ctx: click.Context,
-    param: click.Parameter,
+    ctx: click.Context,  # ruff: ignore[unused-function-argument]
+    param: click.Parameter,  # ruff: ignore[unused-function-argument]
     value: tuple[pathlib.Path, ...]
 ) -> tuple[pathlib.Path, ...]:
     """Paths ending with dot are making confusion for suffix.
@@ -28,7 +28,10 @@ def _ensure_path_not_ending_with_dot(
     """
     def gen() -> typing.Iterator[pathlib.Path]:
         for path in value:
-            if path.name[-1] == ".":
+            if path.name == "." or not path.name:
+                msg = "Path cannot be ."
+                raise click.BadParameter(msg)
+            elif path.name[-1] == ".":  # Will crash if ".", so separated
                 msg = "Path cannot end with a ."
                 raise click.BadParameter(msg)
             yield path
@@ -53,6 +56,8 @@ def main(paths: tuple[pathlib.Path, ...]) -> typing.Never:
     timestamp between the file stem and suffix.
 
     If a path is provided multiple times, it will only be processed one time.
+
+    Attention: path ending with . (including . and ..) are not supported.
     """  # ruff: ignore[docstring-missing-exception]
     if not paths:
         msg = "At least one path must be provided"
