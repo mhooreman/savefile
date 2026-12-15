@@ -6,7 +6,7 @@ Make copies of input files with ``_bak_{username}_{timestamp}`` at the end of th
 Usage
 -----
 
-```
+```text
 Usage: savefile [OPTIONS] [PATHS]...
 
   Make a backup copy of the path(s) provided as argument.
@@ -27,7 +27,8 @@ Installation
 Simply install the wheel.
 
 We recommend installing it using `uv`. For example, for version 0.2.0:
-```
+
+```zsh
 uv tool install savefile-...-py3-none-any.whl
 ```
 
@@ -36,6 +37,18 @@ Python compatibility
 
 It is developed to be supported by python 3.14, while newer python version
 shall be compatible.
+
+Risks
+-----
+
+The following risks have been identified and are considered to be acceptable.
+Hence, they won't be mitigated:
+
+- Concurence when tool is invoked multiple times within the same second on the
+  same file: existence of backup path is checked before starting, but race
+  conditions are not checked (e.g. when the first script has not yet
+  created his target path). See also description of #13 in section 1.1.0 of
+  ``CHANGELOG.md``
 
 License
 -------
