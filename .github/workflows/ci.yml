@@ -1,0 +1,173 @@
+name: CI/CD
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Test and build (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - macos-latest
+          - windows-latest
+        python-version:
+          - "3.11"
+          - "3.12"
+          - "3.13"
+          - "3.14"
+          - "3.15"
+
+    env:
+      PYTHONPATH: src
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        if: matrix.python-version == '3.14' || matrix.python-version == '3.15'
+        run: uv sync --locked --all-groups
+
+      - name: Install dependencies for older Python versions
+        if: matrix.python-version == '3.11' || matrix.python-version == '3.12' || matrix.python-version == '3.13'
+        run: >
+          python -m pip install
+          "click>=8.5.0"
+          "loguru>=0.7.3"
+          "loguru-mypy>=0.0.4"
+          "mypy>=2.3.1"
+          "pytest>=9.2.0"
+          "pytest-cov>=7.1.0"
+          "ruff>=0.16.5"
+          "types-click>=7.1.8"
+
+      - name: Run ruff
+        if: matrix.python-version == '3.14' || matrix.python-version == '3.15'
+        run: uv run --locked ruff check .
+
+      - name: Run ruff on older Python versions
+        if: matrix.python-version == '3.11' || matrix.python-version == '3.12' || matrix.python-version == '3.13'
+        run: ruff check .
+
+      - name: Run mypy
+        if: matrix.python-version == '3.14' || matrix.python-version == '3.15'
+        run: uv run --locked mypy
+
+      - name: Run mypy on older Python versions
+        if: matrix.python-version == '3.11' || matrix.python-version == '3.12' || matrix.python-version == '3.13'
+        run: mypy
+
+      - name: Run pytest
+        if: matrix.python-version == '3.14' || matrix.python-version == '3.15'
+        run: >
+          uv run --locked pytest
+          --junitxml=test-results.xml
+          --cov-report=xml:coverage.xml
+          --cov-report=html:htmlcov
+
+      - name: Run pytest on older Python versions
+        if: matrix.python-version == '3.11' || matrix.python-version == '3.12' || matrix.python-version == '3.13'
+        run: >
+          pytest
+          --junitxml=test-results.xml
+          --cov-report=xml:coverage.xml
+          --cov-report=html:htmlcov
+
+      - name: Add test results and coverage to summary
+        if: always()
+        shell: bash
+        run: |
+          python <<'PY'
+          import os
+          import xml.etree.ElementTree as ET
+
+          summary = os.environ["GITHUB_STEP_SUMMARY"]
+
+          tests = failures = errors = skipped = 0
+          try:
+              root = ET.parse("test-results.xml").getroot()
+              suites = [root] if root.tag == "testsuite" else list(root.findall(".//testsuite"))
+              for suite in suites:
+                  tests += int(suite.attrib.get("tests", 0))
+                  failures += int(suite.attrib.get("failures", 0))
+                  errors += int(suite.attrib.get("errors", 0))
+                  skipped += int(suite.attrib.get("skipped", 0))
+          except (FileNotFoundError, ET.ParseError):
+              pass
+
+          coverage = "Unavailable"
+          try:
+              root = ET.parse("coverage.xml").getroot()
+              coverage = f'{float(root.attrib["line-rate"]) * 100:.1f}%'
+          except (FileNotFoundError, ET.ParseError, KeyError, ValueError):
+              pass
+
+          passed = tests - failures - errors - skipped
+          with open(summary, "a", encoding="utf-8") as fh:
+              fh.write("## Test results and coverage\n\n")
+              fh.write("| Metric | Result |\n")
+              fh.write("|---|---:|\n")
+              fh.write(f"| Tests | {tests} |\n")
+              fh.write(f"| Passed | {passed} |\n")
+              fh.write(f"| Failed | {failures + errors} |\n")
+              fh.write(f"| Skipped | {skipped} |\n")
+              fh.write(f"| Coverage | {coverage} |\n")
+          PY
+
+      - name: Upload testing results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: testing-results-${{ matrix.os }}-py${{ matrix.python-version }}
+          path: |
+            test-results.xml
+            coverage.xml
+            htmlcov/
+          if-no-files-found: warn
+
+      - name: Build wheel and source distribution
+        if: matrix.python-version == '3.14' || matrix.python-version == '3.15'
+        run: uv build --out-dir dist
+
+      - name: Build standalone binary
+        if: matrix.python-version == '3.14' || matrix.python-version == '3.15'
+        run: uv run --locked --group binbuild python build_bin.py
+
+      - name: Upload wheel and source distribution
+        if: matrix.python-version == '3.14' || matrix.python-version == '3.15'
+        uses: actions/upload-artifact@v4
+        with:
+          name: distributions-${{ matrix.os }}-py${{ matrix.python-version }}
+          path: |
+            dist/*.whl
+            dist/*.tar.gz
+          if-no-files-found: error
+
+      - name: Upload standalone binary
+        if: matrix.python-version == '3.14' || matrix.python-version == '3.15'
+        uses: actions/upload-artifact@v4
+        with:
+          name: binary-${{ matrix.os }}-py${{ matrix.python-version }}
+          path: |
+            dist/savefile-*
+            !dist/*.whl
+            !dist/*.tar.gz
+          if-no-files-found: error

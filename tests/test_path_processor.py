@@ -164,6 +164,10 @@ def test_directory_with_files(
     indirect=True,
     ids=lambda x: str(x[0].path)
 )
+@pytest.mark.skipif(
+    os.name == "nt",
+    reason="Unreadable-file behavior depends on POSIX permissions",
+)
 def test_directory_with_unreadable_file(
     entry: InputFileSystemEntry,
     subtests: pytest.Subtests,
