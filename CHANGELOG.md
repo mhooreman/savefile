@@ -4,8 +4,8 @@ Change log
 1.5.0
 -----
 
-- **#34**: Added test to ensure that already existing targets are not modified.
-- **#35**: Fixed some inconsistencies in the documentation.
+- **#35**: Added test to ensure that already existing targets are not modified.
+- **#36**: Fixed some inconsistencies in the documentation.
 
 1.4.0
 -----
