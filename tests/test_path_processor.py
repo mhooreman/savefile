@@ -1,6 +1,7 @@
 import datetime
 import os
 import pathlib
+import secrets
 
 import pytest
 
@@ -192,14 +193,24 @@ def test_directory_with_unreadable_file(
 )
 def test_already_existing_target(
     entry: InputFileSystemEntry,
+    subtests: pytest.Subtests,
 ) -> None:
     now = datetime.datetime.now()
     processor = PathProcessor(source=entry.path, now=now)
     target = processor.target
-    target.touch()
+    initial_data = secrets.token_bytes(1024)
+    with target.open("wb") as fh:
+        fh.write(initial_data)
+    initial_stats = target.stat()
     result = processor()
-    assert result.status.name == "FAILED"
-    assert result.target.exists()
+    with subtests.test(msg="Checking failed execution"):
+        assert result.status.name == "FAILED"
+    with subtests.test(msg="Checking previously existing file is kept"):
+        assert target.exists()
+    with subtests.test(msg="Checking previously existing file not changed"):
+        assert target.stat() == initial_stats
+        with target.open("rb") as fh:
+            assert fh.read() == initial_data
 
 
 @pytest.mark.parametrize(
