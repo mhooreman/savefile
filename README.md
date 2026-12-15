@@ -1,7 +1,7 @@
 savefile
 ========
 
-Make copies of input files with ``_bak_{username}_{timestamp}`` at the end of the file stem (e.g. before suffix), in the same directory.
+Make copies of input files with ``-bak_{username}_{timestamp}`` at the end of the file stem (e.g. before suffix), in the same directory.
 
 Usage
 -----
