@@ -1,6 +1,13 @@
 Change log
 ==========
 
+1.4.0
+-----
+
+- **#31**: Rejection of argument "." (was crashing)
+- **#32**: Removed color of report (increased readability)
+- **#33**: Documentation about forbidden files ending with "."
+
 1.3.0
 -----
 
