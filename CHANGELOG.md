@@ -1,6 +1,12 @@
 Change log
 ==========
 
+1.5.1
+-----
+
+- **#39**: Added unit test for argument deduplication
+- **#40**: Implemented CI/CD using github actions
+
 1.5.0
 -----
 
