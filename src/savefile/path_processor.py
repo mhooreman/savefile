@@ -41,6 +41,14 @@ class TargetAlreadyExistsError(FileExistsError):
     """The target path already exists."""
 
 
+class SourcePathEndsWithDotError(NotImplementedError):
+    """A source path ends with a dot, which is not supported."""
+
+    def __init__(self, path: pathlib.Path) -> None:
+        """Initialize the instance."""
+        super().__init__(path)
+
+
 @dataclasses.dataclass(frozen=True)
 class PathProcessor:
     """Processor for one single path.
@@ -52,6 +60,14 @@ class PathProcessor:
     now: dt.datetime = dataclasses.field(
         default_factory=dt.datetime.now
     )
+
+    def __post_init__(self) -> None:
+        """Post initialization.
+
+        Additional controls on the source path (forbidden to end with .)
+        """  # ruff: ignore[docstring-missing-exception]
+        if self.source.name[-1] == ".":
+            raise SourcePathEndsWithDotError(self.source)
 
     def __call__(self) -> PathProcessorResponse:
         """Execute the instance: proceed to the copy."""

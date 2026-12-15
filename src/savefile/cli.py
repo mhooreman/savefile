@@ -1,5 +1,6 @@
 """Provide the command line interface."""
 
+import enum
 import pathlib
 import typing
 
@@ -7,8 +8,31 @@ import click
 
 from .core import SaveFile
 
-_EXIT_SUCCESS: typing.Final[int] = 0
-_EXIT_PROCESSING_FAILURE: typing.Final[int] = 10
+
+class ExitCode(enum.IntEnum):
+    """The application exit status code."""
+
+    SUCCESS = 0
+    USAGE_ERROR = click.exceptions.UsageError.exit_code  # From click
+    PROCESSING_FAILURE = enum.auto()
+
+
+def _ensure_path_not_ending_with_dot(
+    ctx: click.Context,
+    param: click.Parameter,
+    value: tuple[pathlib.Path, ...]
+) -> tuple[pathlib.Path, ...]:
+    """Paths ending with dot are making confusion for suffix.
+
+    We don't support them.
+    """
+    def gen() -> typing.Iterator[pathlib.Path]:
+        for path in value:
+            if path.name[-1] == ".":
+                msg = "Path cannot end with a ."
+                raise click.BadParameter(msg)
+            yield path
+    return tuple(gen())
 
 
 @click.command(name="savefile")
@@ -18,8 +42,9 @@ _EXIT_PROCESSING_FAILURE: typing.Final[int] = 10
     type=click.Path(  # type: ignore[type-var]
         # We don't resolve paths as we don't want to follow symlinks
         exists=True, file_okay=True, dir_okay=True, readable=True,
-        resolve_path=False, allow_dash=False, path_type=pathlib.Path
-    )
+        resolve_path=False, allow_dash=False, path_type=pathlib.Path,
+    ),
+    callback=_ensure_path_not_ending_with_dot
 )
 def main(paths: tuple[pathlib.Path, ...]) -> typing.Never:
     """Make a backup copy of the path(s) provided as argument.
@@ -37,5 +62,5 @@ def main(paths: tuple[pathlib.Path, ...]) -> typing.Never:
     sf = SaveFile(pruned_paths)
     click.secho(sf.report, fg="blue")
     raise SystemExit(
-        _EXIT_SUCCESS if sf.all_successful else _EXIT_PROCESSING_FAILURE
+        ExitCode.SUCCESS if sf.all_successful else ExitCode.PROCESSING_FAILURE
     )

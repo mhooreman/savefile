@@ -4,7 +4,7 @@ import pathlib
 
 import pytest
 
-from savefile.path_processor import PathProcessor
+from savefile.path_processor import PathProcessor, SourcePathEndsWithDotError
 
 from ._helpers import (
     InputFileSystemEntry,
@@ -60,45 +60,49 @@ from ._helpers import (
     ids=lambda x: str(x[0].path)
 )
 def test_simple_entries(
-    entry: InputFileSystemEntry
+    entry: InputFileSystemEntry,
+    subtests: pytest.Subtests
 ) -> None:
     now = datetime.datetime.now()
     result = PathProcessor(source=entry.path, now=now)()
 
-    # Access denied
-    if not entry.path.stat().st_mode & 0o0400:
-        assert result.status.name == "FAILED"
-        return
+    with subtests.test(msg="Checking versus potential access denied"):
+        if not entry.path.stat().st_mode & 0o0400:
+            assert result.status.name == "FAILED"
+            return
 
-    # Successful copy
-    assert result.status.name == "OK"
+    with subtests.test(msg="Checking successful execution"):
+        assert result.status.name == "OK"
 
     src = result.source
     dst = result.target
 
-    # Same type
-    assert dst.exists()
-    assert src.is_dir() == dst.is_dir() == entry.is_dir
+    with subtests.test(msg="Checking target exists"):
+        assert dst.exists()
+
+    with subtests.test(msg="Checking both are same type (dir vs file)"):
+        assert src.is_dir() == dst.is_dir() == entry.is_dir
 
     # Same data
-    if dst.is_dir():
-        assert {
-            p.relative_to(src) for p in src.glob("**/*")
-        } == {
-            p.relative_to(dst) for p in dst.glob("**/*")
-        }
-    else:
-        assert src.open("rb").read() == dst.open("rb").read()
+    with subtests.test(msg="Checking same content"):
+        if dst.is_dir():
+            assert {
+                p.relative_to(src) for p in src.glob("**/*")
+            } == {
+                p.relative_to(dst) for p in dst.glob("**/*")
+            }
+        else:
+            assert src.open("rb").read() == dst.open("rb").read()
 
-    # Same eligible stats
-    attrs = ["st_mode", "st_mtime_ns"]
-    if not entry.is_dir:
-        attrs.append("st_size")
-    for attr in attrs:
-        assert getattr(src.stat(), attr) == getattr(dst.stat(), attr)
+    with subtests.test(msg="Checking same access mode and modification time"):
+        attrs = ["st_mode", "st_mtime_ns"]
+        if not entry.is_dir:
+            attrs.append("st_size")
+        for attr in attrs:
+            assert getattr(src.stat(), attr) == getattr(dst.stat(), attr)
 
-    # Correct path
-    assert dst.name == expected_backup_path(src, now).name
+    with subtests.test(msg="Checking path of target"):
+        assert dst.name == expected_backup_path(src, now).name
 
 
 @pytest.mark.parametrize(
@@ -121,16 +125,20 @@ def test_simple_entries(
     ids=lambda x: str(x[0].path)
 )
 def test_directory_with_files(
-    entry: InputFileSystemEntry
+    entry: InputFileSystemEntry,
+    subtests: pytest.Subtests,
 ) -> None:
     now = datetime.datetime.now()
-    result = PathProcessor(source=entry.path, now=now)()
-    expected = sorted(["test.txt"])
-    actual = [
-        f.relative_to(result.target).as_posix()
-        for f in result.target.glob("**/*")
-    ]
-    assert expected == actual
+    with subtests.test(msg="Checking correct execution"):
+        result = PathProcessor(source=entry.path, now=now)()
+
+    with subtests.test(msg="Checking target directory content"):
+        expected = sorted(["test.txt"])
+        actual = [
+            f.relative_to(result.target).as_posix()
+            for f in result.target.glob("**/*")
+        ]
+        assert expected == actual
 
 
 @pytest.mark.parametrize(
@@ -156,12 +164,16 @@ def test_directory_with_files(
     ids=lambda x: str(x[0].path)
 )
 def test_directory_with_unreadable_file(
-    entry: InputFileSystemEntry
+    entry: InputFileSystemEntry,
+    subtests: pytest.Subtests,
+
 ) -> None:
     now = datetime.datetime.now()
-    result = PathProcessor(source=entry.path, now=now)()
-    assert result.status.name == "FAILED"
-    assert not result.target.exists()
+    with subtests.test(msg="Checking failed execution"):
+        result = PathProcessor(source=entry.path, now=now)()
+        assert result.status.name == "FAILED"
+    with subtests.test(msg="Checking non existing target"):
+        assert not result.target.exists()
 
 
 @pytest.mark.parametrize(
@@ -179,7 +191,7 @@ def test_directory_with_unreadable_file(
     ids=lambda x: str(x[0].path)
 )
 def test_already_existing_target(
-    entry: InputFileSystemEntry
+    entry: InputFileSystemEntry,
 ) -> None:
     now = datetime.datetime.now()
     processor = PathProcessor(source=entry.path, now=now)
@@ -188,3 +200,25 @@ def test_already_existing_target(
     result = processor()
     assert result.status.name == "FAILED"
     assert result.target.exists()
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        pytest.param(
+            (
+                InputFileSystemEntryParameters(
+                    path=pathlib.Path("a."),
+                ),
+            )
+        ),
+    ],
+    indirect=True,
+    ids=lambda x: str(x[0].path)
+)
+def test_file_ending_with_dot(
+    entry: InputFileSystemEntry,
+) -> None:
+    now = datetime.datetime.now()
+    with pytest.raises(SourcePathEndsWithDotError):
+        PathProcessor(source=entry.path, now=now)()
