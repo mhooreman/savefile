@@ -34,6 +34,9 @@ We recommend installing it using `uv`. For example:
 uv tool install savefile-...-py3-none-any.whl
 ```
 
+It you don't have python and uv installed, distributions are also providing standalone binaries.
+Chose the one that fits your system, download it, and eventually rename it as `savefile`.
+
 Python compatibility
 --------------------
 
