@@ -13,6 +13,8 @@ Change log
 
 - Existing files checks now raises consistent exception, and are not diving
   into symlinks (marked as "code review" in commit messages).
+- Exit code more consistent, using a public enum, considering also click exit code.
+  It has as side effect that processing failure has moved from status 10 to 3.
 - **#6**: Improved unit tests coverage.
 - **#27**: Accepted risks now documented in the `README.md`.
 - **#28**: If a copy fails and the target has been created by the copy, it is
