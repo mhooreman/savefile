@@ -66,7 +66,9 @@ class PathProcessor:
 
         Additional controls on the source path (forbidden to end with .)
         """  # ruff: ignore[docstring-missing-exception]
-        if self.source.name[-1] == ".":
+        if self.source.name == "." or not self.source.name:
+            raise SourcePathEndsWithDotError(self.source)
+        if self.source.name[-1] == ".":  # Will crash if ".", so separated
             raise SourcePathEndsWithDotError(self.source)
 
     def __call__(self) -> PathProcessorResponse:
