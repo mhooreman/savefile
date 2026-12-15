@@ -117,4 +117,4 @@ def test_with_empty_files(
             msg="Check target in same directory than source",
             src=pathlbl(src)
         ):
-            assert dst.parent == src.parent
+            assert dst.parent.samefile(src.parent)
