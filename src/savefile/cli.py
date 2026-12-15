@@ -60,7 +60,7 @@ def main(paths: tuple[pathlib.Path, ...]) -> typing.Never:
     # deduplicating, but set breaks the order... so dict.fromkeys
     pruned_paths = tuple(dict.fromkeys(paths))
     sf = SaveFile(pruned_paths)
-    click.secho(sf.report, fg="blue")
+    click.echo(sf.report)
     raise SystemExit(
         ExitCode.SUCCESS if sf.all_successful else ExitCode.PROCESSING_FAILURE
     )
