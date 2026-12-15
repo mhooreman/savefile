@@ -16,6 +16,8 @@ Usage: savefile [OPTIONS] [PATHS]...
 
   If a path is provided multiple times, it will only be processed one time.
 
+  Attention: path ending with . (including . and ..) are not supported.
+
 Options:
   --version  Show the version and exit.
   --help     Show this message and exit.
@@ -26,7 +28,7 @@ Installation
 
 Simply install the wheel.
 
-We recommend installing it using `uv`. For example, for version 0.2.0:
+We recommend installing it using `uv`. For example:
 
 ```zsh
 uv tool install savefile-...-py3-none-any.whl
