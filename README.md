@@ -37,6 +37,9 @@ uv tool install savefile-...-py3-none-any.whl
 It you don't have python and uv installed, distributions are also providing standalone binaries.
 Chose the one that fits your system, download it, and eventually rename it as `savefile`.
 
+> [!IMPORTANT]
+> On windows, the standalone executable *cannot* be copied on a network drive.
+
 Python compatibility
 --------------------
 
