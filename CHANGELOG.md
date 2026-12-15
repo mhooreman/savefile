@@ -8,6 +8,7 @@ Change log
 - **#40**: Implemented CI/CD using github actions
 - **#41**: Dependencies upgraded
 - **#42**: Static code review after linter upgrade
+- **#43**: Experience-based identification on minimal python version: 3.14
 
 1.5.0
 -----
