@@ -41,7 +41,7 @@ def test_forbidden_name(
     p = temp_dir.joinpath(elt)
     p.parent.mkdir(parents=True, exist_ok=True)
     p.touch()
-    res = CliRunner().invoke(cli.main, [str(p), ])
+    res = CliRunner().invoke(cli.main, [str(p)])
     assert res.exit_code == cli.ExitCode.USAGE_ERROR
     expected = "Path cannot end with a ."
     assert expected in res.output

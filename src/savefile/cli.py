@@ -18,8 +18,8 @@ class ExitCode(enum.IntEnum):
 
 
 def _ensure_path_not_ending_with_dot(
-    ctx: click.Context,  # ruff: ignore[unused-function-argument]
-    param: click.Parameter,  # ruff: ignore[unused-function-argument]
+    ctx: click.Context,  # ruff: ignore[unused-function-parameter]
+    param: click.Parameter,  # ruff: ignore[unused-function-parameter]
     value: tuple[pathlib.Path, ...]
 ) -> tuple[pathlib.Path, ...]:
     """Paths ending with dot are making confusion for suffix.
@@ -58,7 +58,7 @@ def main(paths: tuple[pathlib.Path, ...]) -> typing.Never:
     If a path is provided multiple times, it will only be processed one time.
 
     Attention: path ending with . (including . and ..) are not supported.
-    """  # ruff: ignore[docstring-missing-exception]
+    """  # ruff: ignore[undocumented-raised-exception]
     if not paths:
         msg = "At least one path must be provided"
         raise click.BadParameter(msg, param_hint="paths")

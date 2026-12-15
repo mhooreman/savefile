@@ -6,6 +6,8 @@ Change log
 
 - **#39**: Added unit test for argument deduplication
 - **#40**: Implemented CI/CD using github actions
+- **#41**: Dependencies upgraded
+- **#42**: Static code review after linter upgrade
 
 1.5.0
 -----
