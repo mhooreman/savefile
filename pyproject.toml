@@ -35,7 +35,7 @@ build-backend = "uv_build"
 [tool.ruff]
 line-length = 79  # pep8
 preview = true  # Needed if you want to evable CPY DOC and/or FAST
-include = ["pyproject.toml", "src/**/*.py", "build_bin.py", "tests/**/*.py"]
+include = ["pyproject.toml", "src/**/*.py", "scripts/**/*.py", "tests/**/*.py"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = [
@@ -165,7 +165,7 @@ show_error_end = true
 show_error_code_links = true
 pretty = true
 mypy_path = "$MYPY_CONFIG_FILE_DIR/src"
-packages = ["savefile", "tests"]
+packages = ["savefile", "tests", "scripts"]
 
 [tool.coverage.run]
 source = ["savefile"]

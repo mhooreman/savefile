@@ -10,6 +10,10 @@ Change log
 - **#42**: Static code review after linter upgrade
 - **#43**: Experience-based identification on minimal python version: 3.14
 - **#44**: Testing with `test./a.txt` failed on Windows; fixed the test case
+- **#46**: Creation of release files and CI report within a ZIP archive by CI
+- **#47**: Script to build standalone binaries moved to scripts directory,
+           which contains every script needed by CI
+- **#48**: Fixed warning during CI because of outdated dependency
 
 1.5.0
 -----
