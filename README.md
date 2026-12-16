@@ -1,7 +1,8 @@
 savefile
 ========
 
-Make copies of input files with ``-bak_{username}_{timestamp}`` at the end of the file stem (e.g. before suffix), in the same directory.
+Make copies of input files with ``-bak_{username}_{timestamp}`` at the end of
+the file stem (e.g. before suffix), in the same directory.
 
 Usage
 -----
@@ -34,17 +35,21 @@ We recommend installing it using `uv`. For example:
 uv tool install savefile-...-py3-none-any.whl
 ```
 
-It you don't have python and uv installed, distributions are also providing standalone binaries.
-Chose the one that fits your system, download it, and eventually rename it as `savefile`.
+It you don't have python and uv installed, distributions are also providing
+standalone binaries. Chose the one that fits your system, download it, and
+eventually rename it as `savefile`.
 
 > [!IMPORTANT]
 > On windows, the standalone executable *cannot* be copied on a network drive.
 
-Python compatibility
---------------------
+Python and OS compatibility
+---------------------------
 
 It is developed to be supported by python 3.14, while newer python version
 shall be compatible.
+
+The code is linted and tested on MacOS, Linux and Windows. Anyway, file mode
+based tests are skipped on Windows.
 
 Risks
 -----

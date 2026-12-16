@@ -1,6 +1,6 @@
 [project]
 name = "savefile"
-version = "1.5.0"
+version = "1.5.1"
 description = "Take backup copies of files/directories with timestamp and username as suffix"
 readme = "README.md"
 authors = [
@@ -35,7 +35,7 @@ build-backend = "uv_build"
 [tool.ruff]
 line-length = 79  # pep8
 preview = true  # Needed if you want to evable CPY DOC and/or FAST
-include = ["pyproject.toml", "src/**/*.py", "build_bin.py", "tests/**/*.py"]
+include = ["pyproject.toml", "src/**/*.py", "scripts/**/*.py", "tests/**/*.py"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = [
@@ -95,7 +95,7 @@ select = [
     "SLOT",    # flake8-slots
     "SIM",     # flake8-simplify
     "TID",     # flake8-tidy-imports
-    "TCH",     # flake8-type-checking
+    "TC",     # flake8-type-checking
     "INT",     # flake8-gettext
     "ARG",     # flake8-unused-arguments
     "PTH",     # flake8-use-pathlib
@@ -121,20 +121,20 @@ ignore = [
     "relative-imports",
 
     # Too much for some cases
-    "docstring-missing-returns",
+    "missing-docstring-returns-section",
 
     # OK with loguru
     "logging-f-string",
 
     # Bad detection using numpy docstring
-    "docstring-missing-yields",
+    "missing-docstring-yields-section",
 
     # False positive because of standard library replacement
     "suspicious-pycrypto-import",    # replaced pycrpyto by pycryptodome
 
     # Those ones makes conflict
-    "incorrect-blank-line-before-class",    # We prefer D211
-    "multi-line-summary-second-line",    # We prefer D212
+    "incorrect-blank-line-before-class-docstring",    # We prefer D211
+    "multiline-docstring-summary-on-first-line",    # We prefer D212
     "missing-trailing-comma",  #
     "single-line-implicit-string-concatenation",  #
 
@@ -142,7 +142,7 @@ ignore = [
     "non-pep695-type-alias",   # `TypeAlias` annotation not yet supported by mypy
 
     # We don't agree
-    "missing-section-name-colon",    # Since we use underlining for sections, we don't want column
+    "docstring-section-name-without-colon",    # Since we use underlining for sections, we don't want column
     "pandas-use-of-dot-pivot-or-unstack",   # Replace unstack by pivot_table
     "missing-copyright-notice",  # No copyright at the beginning of a file
     "call-datetime-now-without-tzinfo",  # Missing time zone info when reading time
@@ -165,7 +165,7 @@ show_error_end = true
 show_error_code_links = true
 pretty = true
 mypy_path = "$MYPY_CONFIG_FILE_DIR/src"
-packages = ["savefile", "tests"]
+packages = ["savefile", "tests", "scripts"]
 
 [tool.coverage.run]
 source = ["savefile"]

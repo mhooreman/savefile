@@ -1,4 +1,4 @@
-import datetime
+import datetime as dt
 import os
 import pathlib
 import secrets
@@ -64,7 +64,7 @@ def test_simple_entries(
     entry: InputFileSystemEntry,
     subtests: pytest.Subtests
 ) -> None:
-    now = datetime.datetime.now()
+    now = dt.datetime.now()
     result = PathProcessor(source=entry.path, now=now)()
 
     with subtests.test(msg="Checking versus potential access denied"):
@@ -129,7 +129,7 @@ def test_directory_with_files(
     entry: InputFileSystemEntry,
     subtests: pytest.Subtests,
 ) -> None:
-    now = datetime.datetime.now()
+    now = dt.datetime.now()
     with subtests.test(msg="Checking correct execution"):
         result = PathProcessor(source=entry.path, now=now)()
 
@@ -164,12 +164,16 @@ def test_directory_with_files(
     indirect=True,
     ids=lambda x: str(x[0].path)
 )
+@pytest.mark.skipif(
+    os.name == "nt",
+    reason="Unreadable-file behavior depends on POSIX permissions",
+)
 def test_directory_with_unreadable_file(
     entry: InputFileSystemEntry,
     subtests: pytest.Subtests,
 
 ) -> None:
-    now = datetime.datetime.now()
+    now = dt.datetime.now()
     with subtests.test(msg="Checking failed execution"):
         result = PathProcessor(source=entry.path, now=now)()
         assert result.status.name == "FAILED"
@@ -195,7 +199,7 @@ def test_already_existing_target(
     entry: InputFileSystemEntry,
     subtests: pytest.Subtests,
 ) -> None:
-    now = datetime.datetime.now()
+    now = dt.datetime.now()
     processor = PathProcessor(source=entry.path, now=now)
     target = processor.target
     initial_data = secrets.token_bytes(1024)
@@ -230,6 +234,6 @@ def test_already_existing_target(
 def test_file_ending_with_dot(
     entry: InputFileSystemEntry,
 ) -> None:
-    now = datetime.datetime.now()
+    now = dt.datetime.now()
     with pytest.raises(SourcePathEndsWithDotError):
         PathProcessor(source=entry.path, now=now)()
