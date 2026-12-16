@@ -41,7 +41,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Display actual Pythion version
-         run: uv run --locked python --version
+        run: uv run --locked python --version
 
       - name: Install dependencies
         run: uv sync --locked --all-groups
