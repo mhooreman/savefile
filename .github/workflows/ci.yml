@@ -38,6 +38,10 @@ jobs:
         uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
+          python-version: ${{ matrix.python-version }}
+
+      - name: Display actual Pythion version
+         run: uv run --locked python --version
 
       - name: Install dependencies
         run: uv sync --locked --all-groups
@@ -162,9 +166,12 @@ jobs:
           merge-multiple: true
 
       - name: Create release package
+        id: package
         shell: bash
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version=$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
           python scripts/ghactions_package_release.py \
             --artifacts release-files \
             --ci-results ci-results \
@@ -174,6 +181,6 @@ jobs:
       - name: Upload release package
         uses: actions/upload-artifact@v7
         with:
-          name: release_files-${{ github.ref_name }}
+          name: release_files-${{ steps.package.outputs.version }}
           path: release_files-*.zip
           if-no-files-found: error

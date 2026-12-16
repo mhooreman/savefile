@@ -42,6 +42,11 @@ eventually rename it as `savefile`.
 > [!IMPORTANT]
 > On windows, the standalone executable *cannot* be copied on a network drive.
 
+> [!NOTE]
+> Those binaries are showing python version in their name. It is the
+> embedded version; the choice has no operational impact and it indepentend
+> of potentially installed python interpreters on the hosting computer.
+
 Python and OS compatibility
 ---------------------------
 

@@ -29,7 +29,8 @@ def main() -> None:
         "aarch64": "arm64",
     }.get(machine, machine)
 
-    binary_name = f"{name}-{version}-{system}-{machine}"
+    python_version = platform.python_version()
+    binary_name = f"{name}-{version}-{system}-{machine}-py{python_version}"
 
     with tempfile.TemporaryDirectory() as tmp:
         entrypoint = pathlib.Path(tmp) / "entrypoint.py"
