@@ -41,7 +41,7 @@ def test_forbidden_name(
     p = temp_dir.joinpath(elt)
     p.parent.mkdir(parents=True, exist_ok=True)
     p.touch()
-    res = CliRunner().invoke(cli.main, [str(p), ])
+    res = CliRunner().invoke(cli.main, [str(p)])
     assert res.exit_code == cli.ExitCode.USAGE_ERROR
     expected = "Path cannot end with a ."
     assert expected in res.output
@@ -117,4 +117,43 @@ def test_with_empty_files(
             msg="Check target in same directory than source",
             src=pathlbl(src)
         ):
-            assert dst.parent == src.parent
+            assert dst.parent.samefile(src.parent)
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ("a.txt", "a.txt"),
+        ("a.txt", "b.txt", "a.txt", "b.txt"),
+    ],
+    ids=str,
+)
+def test_with_duplicate_arguments(
+    args: tuple[str, ...],
+    temp_dir: pathlib.Path,
+    subtests: pytest.Subtests,
+) -> None:
+    sources = [temp_dir / arg for arg in args]
+    for src in dict.fromkeys(sources):
+        src.touch()
+    before_paths = set(temp_dir.glob("*"))
+    unique_sources = dict.fromkeys(sources)
+    expected_count = len(unique_sources)
+
+    with subtests.test(msg="Check successful execution"):
+        res = CliRunner().invoke(
+            cli.main,
+            [str(src) for src in sources],
+        )
+        assert res.exit_code == cli.ExitCode.SUCCESS
+
+    with subtests.test(msg="Check only unique targets exist"):
+        new_paths = set(temp_dir.glob("*")) - before_paths
+        assert len(new_paths) == expected_count
+
+    with subtests.test(msg="Check report counts unique paths"):
+        expected = (
+            f"{expected_count} paths processed: "
+            f"{expected_count} successful, 0 failed"
+        )
+        assert expected in res.output

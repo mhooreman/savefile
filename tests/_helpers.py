@@ -7,7 +7,7 @@ import typing
 import pytest
 
 if typing.TYPE_CHECKING:
-    import datetime
+    import datetime as dt
 
 
 @dataclasses.dataclass(frozen=True, kw_only=True)
@@ -94,7 +94,7 @@ def input_file_system_structure(
 
 
 def expected_backup_path(
-    old_path: pathlib.Path, when: datetime.datetime
+    old_path: pathlib.Path, when: dt.datetime
 ) -> pathlib.Path:
     addnl = "-" + "_".join([
         "bak", getpass.getuser(), when.strftime(r"%Y-%m-%d-%H-%M-%S")
