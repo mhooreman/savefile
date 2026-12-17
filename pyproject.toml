@@ -1,6 +1,6 @@
 [project]
 name = "savefile"
-version = "1.5.1"
+version = "1.5.3"
 description = "Take backup copies of files/directories with timestamp and username as suffix"
 readme = "README.md"
 authors = [
@@ -13,7 +13,7 @@ dependencies = [
 ]
 
 [dependency-groups]
-binbuild = [
+buildbin = [
     "pyinstaller>=6.22.3",
 ]
 dev = [
@@ -35,7 +35,9 @@ build-backend = "uv_build"
 [tool.ruff]
 line-length = 79  # pep8
 preview = true  # Needed if you want to evable CPY DOC and/or FAST
-include = ["pyproject.toml", "src/**/*.py", "scripts/**/*.py", "tests/**/*.py"]
+include = [
+    "pyproject.toml", "src/**/*.py", "citoolbox/**/*.py", "tests/**/*.py"
+]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = [
@@ -165,7 +167,7 @@ show_error_end = true
 show_error_code_links = true
 pretty = true
 mypy_path = "$MYPY_CONFIG_FILE_DIR/src"
-packages = ["savefile", "tests", "scripts"]
+packages = ["savefile", "tests", "citoolbox"]
 
 [tool.coverage.run]
 source = ["savefile"]

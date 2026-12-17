@@ -495,7 +495,7 @@ wheels = [
 
 [[package]]
 name = "savefile"
-version = "1.5.1"
+version = "1.5.3"
 source = { editable = "." }
 dependencies = [
     { name = "click" },
@@ -503,7 +503,7 @@ dependencies = [
 ]
 
 [package.dev-dependencies]
-binbuild = [
+buildbin = [
     { name = "pyinstaller" },
 ]
 dev = [
@@ -522,7 +522,7 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
-binbuild = [{ name = "pyinstaller", specifier = ">=6.22.3" }]
+buildbin = [{ name = "pyinstaller", specifier = ">=6.22.3" }]
 dev = [
     { name = "loguru-mypy", specifier = ">=0.0.4" },
     { name = "mypy", specifier = ">=2.3.1" },
