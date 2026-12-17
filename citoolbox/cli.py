@@ -2,7 +2,7 @@
 
 import click
 
-from . import Context, buildbin
+from . import Context, buildbin, quality
 
 
 @click.group(name="citoolbox")
@@ -14,3 +14,4 @@ def main(ctx: click.Context) -> None:
 
 
 main.add_command(buildbin.cli.main)
+main.add_command(quality.cli.main)

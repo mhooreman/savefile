@@ -7,4 +7,4 @@ htmlcov
 .*.swp
 .swp
 .coverage
-
+ci-results
