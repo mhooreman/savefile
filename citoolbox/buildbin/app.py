@@ -13,35 +13,21 @@ class Application(ABCApp):
 
     def _get_cmdline(self, entrypoint_path: pathlib.Path) -> list[str]:
         return [
-            "uv", "run", "--group", "buildbin", "pyinstaller",
+            "pyinstaller",
             "--onefile",
             "--clean",
             "--noconfirm",
             "--copy-metadata", self.context.info.project_name,
-            "--name", self._binary_name,
+            "--name", f"{self.context.info.standalone_binary_path!s}",
             str(entrypoint_path)
         ]
 
-    @property
-    def _binary_name(self) -> str:
-        return "-".join([
-            self.context.info.project_name,
-            self.context.info.project_version,
-            self.context.info.os,
-            self.context.info.machine,
-            "py" + self.context.info.python_version
-        ])
-
-    @property
-    def binary_path(self) -> pathlib.Path:
-        """The path of the build binary file."""
-        return self.context.info.project_path / "dist" / self._binary_name
-
     def __call__(self) -> ExitStatus:
         """Execute the application."""
-        if self.binary_path.exists():
+        binpath = self.context.info.standalone_binary_path
+        if binpath.exists():
             self.context.logger.warning(
-                f"Dropping previouly existing {self.binary_path}"
+                f"Dropping previouly existing {binpath}"
             )
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -60,13 +46,13 @@ class Application(ABCApp):
                 self.context.logger.critical(f"Execution failed: {e!r}")
                 return ExitStatus.TOOL_EXECUTION_FAILED
 
-        if not self.binary_path.exists():
+        if not binpath.exists():
             self.context.logger.critical(
-                f"Standalone binary {self.binary_path} not found"
+                f"Standalone binary {binpath} not found"
             )
             return ExitStatus.TARGET_MISSING
 
         self.context.logger.info(
-            f"Standalone binary available in {self.binary_path}"
+            f"Standalone binary available in {binpath}"
         )
         return ExitStatus.SUCCESS

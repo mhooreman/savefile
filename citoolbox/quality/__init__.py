@@ -1,4 +1,4 @@
-"""CI and release helper script."""
+"""Quality related CI stuffs."""
 
 from . import cli
 

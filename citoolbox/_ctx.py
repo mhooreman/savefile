@@ -52,6 +52,61 @@ class _Info:
         init=False, default_factory=_get_mapped_machine
     )
 
+    @property
+    def dist_path(self) -> pathlib.Path:
+        return self.project_path / "dist"
+
+    @property
+    def ci_results_path(self) -> pathlib.Path:
+        me = __name__.partition(".")[0]
+        ret = self.project_path / f"{me}-data"
+        ret.mkdir(parents=True, exist_ok=True)
+        return ret
+
+    @property
+    def tests_results_xml_path(self) -> pathlib.Path:
+        """Location of the tests results."""
+        return self.ci_results_path / "test-results.xml"
+
+    @property
+    def coverage_results_xml_path(self) -> pathlib.Path:
+        return self.ci_results_path / "coverage.xml"
+
+    @property
+    def coverage_results_html_path(self) -> pathlib.Path:
+        return self.ci_results_path / "htmlcov"
+
+    @property
+    def ci_single_report_json_path(self) -> pathlib.Path:
+        os = self.os.lower()
+        python = self.python_version
+        return self.ci_results_path / f"ci-{os}-py{python}.json"
+
+    @property
+    def ci_overall_report_html_path(self) -> pathlib.Path:
+        return self.ci_results_path / "ci_report.html"
+
+    @property
+    def bom_stem(self) -> str:
+        return f"{self.project_name}-{self.project_version}-bom"
+
+    @property
+    def bom_path(self) -> pathlib.Path:
+        return self.ci_results_path / f"{self.bom_stem}.zip"
+
+    @property
+    def standalone_binary_path(self) -> pathlib.Path:
+        name = "-".join([
+            self.project_name,
+            self.project_version,
+            self.os,
+            self.machine,
+            "py" + self.python_version
+        ])
+        if self.os == "windows":
+            name += ".exe"
+        return self.dist_path / name
+
 
 @typing.final
 @dataclasses.dataclass(frozen=True, kw_only=True)

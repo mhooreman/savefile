@@ -7,4 +7,5 @@ htmlcov
 .*.swp
 .swp
 .coverage
-ci-results
+citoolbox-data
+

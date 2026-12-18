@@ -1,4 +1,4 @@
-"""CI and release helper script."""
+"""Creation of standalone binary."""
 
 from . import cli
 
