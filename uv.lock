@@ -529,7 +529,7 @@ wheels = [
 
 [[package]]
 name = "savefile"
-version = "1.5.3"
+version = "1.5.2"
 source = { editable = "." }
 dependencies = [
     { name = "click" },
