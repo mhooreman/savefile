@@ -42,7 +42,7 @@ def _ensure_path_not_ending_with_dot(
 @click.version_option()
 @click.argument(
     "paths", nargs=-1,
-    type=click.Path(  # type: ignore[type-var]
+    type=click.Path(
         # We don't resolve paths as we don't want to follow symlinks
         exists=True, file_okay=True, dir_okay=True, readable=True,
         resolve_path=False, allow_dash=False, path_type=pathlib.Path,
